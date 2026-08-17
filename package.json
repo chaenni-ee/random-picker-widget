@@ -31,10 +31,10 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "랜덤뽑기위젯-Setup-${version}.${ext}"
+      "artifactName": "RandomPickerWidget-Setup-${version}.${ext}"
     },
     "portable": {
-      "artifactName": "랜덤뽑기위젯-Portable-${version}.${ext}"
+      "artifactName": "RandomPickerWidget-Portable-${version}.${ext}"
     }
   }
 }
