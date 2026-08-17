@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>랜덤 발표자 / 모둠 뽑기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#fdf9ff;
+  --card:rgba(255,255,255,0.68);
+  --card2:rgba(250,244,255,0.6);
+  --accent:#ffb43d;
+  --accent-ink:#9a5b00;
+  --accent2:#2bc9a5;
+  --accent2-ink:#0e7d61;
+  --accent3:#ff7a93;
+  --accent3-ink:#c81d49;
+  --accent4:#4fb3e8;
+  --accent4-ink:#0f6fa3;
+  --accent5:#a78bfa;
+  --accent5-ink:#6b46c1;
+  --text:#372f56;
+  --sub:#6b6390;
+  --danger:#ef4767;
+  --danger-ink:#c81d49;
+  --border:rgba(110,90,170,0.18);
+  --surface:rgba(110,90,190,0.07);
+  --surface-hover:rgba(110,90,190,0.13);
+  --surface-strong:rgba(110,90,190,0.2);
+  --font-body:'Noto Sans KR',-apple-system,'Malgun Gothic',sans-serif;
+  --font-display:'Jua','Noto Sans KR',sans-serif;
+  --font-hero:'Black Han Sans','Jua','Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{
+  margin:0;padding:0;height:100%;
+  font-family:var(--font-body);
+  background:transparent;
+  color:var(--text);
+  overflow:hidden;
+  position:relative;
+}
+#app{
+  display:flex;flex-direction:column;height:100vh;position:relative;z-index:1;
+  overflow:hidden;border-radius:20px;
+  box-shadow:0 25px 70px rgba(60,40,110,0.45);
+  background:
+    radial-gradient(ellipse 900px 600px at 15% -5%, rgba(196,168,255,0.38), transparent 60%),
+    radial-gradient(ellipse 800px 700px at 100% 10%, rgba(43,201,165,0.28), transparent 55%),
+    radial-gradient(ellipse 900px 800px at 50% 120%, rgba(79,179,232,0.28), transparent 55%),
+    radial-gradient(ellipse 700px 600px at 85% 95%, rgba(255,122,147,0.22), transparent 55%),
+    var(--bg1);
+}
+#app::before, #app::after{
+  content:"";position:absolute;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none;opacity:0.6;
+}
+#app::before{
+  width:480px;height:480px;top:-160px;right:-120px;
+  background:radial-gradient(circle, rgba(255,180,61,0.45), transparent 70%);
+  animation:floatBlob 22s ease-in-out infinite alternate;
+}
+#app::after{
+  width:520px;height:520px;bottom:-200px;left:-140px;
+  background:radial-gradient(circle, rgba(43,201,165,0.38), transparent 70%);
+  animation:floatBlob 26s ease-in-out infinite alternate-reverse;
+}
+@keyframes floatBlob{
+  0%{transform:translate(0,0) scale(1);}
+  100%{transform:translate(40px,50px) scale(1.12);}
+}
+main{overflow-y:auto;}
+
+/* ---------- NAV (drag region for the frameless widget window) ---------- */
+.tabbar{
+  -webkit-app-region:drag;
+  display:flex;align-items:center;gap:8px;
+  padding:12px 20px;
+  background:rgba(255,255,255,0.55);
+  backdrop-filter:blur(16px) saturate(140%);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  border-bottom:1px solid var(--border);
+  position:relative;z-index:50;
+  flex-wrap:wrap;flex-shrink:0;
+}
+.tabbar button{-webkit-app-region:no-drag;}
+.window-controls{display:flex;gap:6px;margin-left:6px;}
+.window-controls .icon-btn.close-btn:hover{background:rgba(239,71,111,0.25);color:var(--danger-ink);}
+.tabbar .title{
+  font-family:var(--font-display);
+  font-weight:400;font-size:1.35rem;margin-right:auto;letter-spacing:.2px;
+  display:flex;align-items:center;gap:10px;
+}
+.tabbar .title .logo-badge{
+  width:38px;height:38px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:1.25rem;
+  background:linear-gradient(135deg,var(--accent),var(--accent3));
+  box-shadow:0 4px 16px rgba(255,122,147,0.4);
+  animation:idleSway 3.2s ease-in-out infinite;
+  transform-origin:50% 60%;
+}
+@keyframes idleSway{0%,100%{transform:rotate(-8deg);}50%{transform:rotate(8deg);}}
+@keyframes diceSpinBurst{
+  0%{transform:rotate(0deg) scale(1);}
+  30%{transform:rotate(220deg) scale(1.18);}
+  65%{transform:rotate(420deg) scale(0.9);}
+  100%{transform:rotate(720deg) scale(1);}
+}
+.tab-btn{
+  font-family:var(--font-display);
+  background:transparent;border:1px solid var(--border);color:var(--sub);
+  padding:10px 20px;border-radius:999px;font-size:1.02rem;font-weight:400;
+  cursor:pointer;transition:.18s;
+}
+.tab-btn:hover{color:var(--text);border-color:var(--accent4);background:var(--surface-hover);}
+.tab-btn.active{
+  background:linear-gradient(135deg,var(--accent),#ffcf7a);
+  color:var(--text);border-color:transparent;
+  box-shadow:0 4px 16px rgba(255,180,61,0.4);
+}
+.icon-btn{
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  width:42px;height:42px;border-radius:12px;cursor:pointer;font-size:1.2rem;
+  display:flex;align-items:center;justify-content:center;transition:.15s;
+}
+.icon-btn:hover{background:var(--surface-hover);transform:translateY(-1px);}
+
+main{flex:1;display:flex;flex-direction:column;padding:24px;max-width:1400px;width:100%;margin:0 auto;}
+.panel{display:none;}
+.panel.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.card{
+  background:linear-gradient(160deg,var(--card),var(--card2));
+  backdrop-filter:blur(18px) saturate(130%);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:26px;
+  box-shadow:0 20px 50px rgba(130,110,200,0.18), inset 0 1px 0 rgba(255,255,255,0.7);
+}
+
+/* ---------- DRAW PANEL ---------- */
+.mode-switch{
+  display:flex;gap:12px;justify-content:center;margin-bottom:22px;
+}
+.mode-btn{
+  font-family:var(--font-display);
+  flex:1;max-width:300px;padding:18px;border-radius:18px;
+  border:2px solid var(--border);background:var(--surface);
+  color:var(--sub);font-size:1.25rem;font-weight:400;cursor:pointer;transition:.18s;
+}
+.mode-btn:hover{background:var(--surface-hover);}
+.mode-btn.active{
+  border-color:var(--accent2);color:var(--text);
+  background:linear-gradient(135deg, rgba(43,201,165,0.22), rgba(79,179,232,0.16));
+  box-shadow:0 0 24px rgba(43,201,165,0.22), inset 0 1px 0 rgba(255,255,255,0.6);
+  transform:translateY(-2px);
+}
+
+.draw-stage{
+  min-height:min(52vh, 520px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;position:relative;
+  border-radius:24px;
+  background:radial-gradient(circle at 50% 30%, rgba(255,255,255,0.55), transparent 70%);
+  padding:20px;
+}
+.eligible-info{color:var(--sub);font-size:1rem;margin-bottom:10px;letter-spacing:.2px;}
+.roulette-name{
+  font-family:var(--font-hero);
+  font-size:clamp(2.2rem, 7.5vw, 5.6rem);
+  font-weight:400;
+  padding:26px 56px;
+  border-radius:28px;
+  background:linear-gradient(135deg, rgba(255,180,61,0.18), rgba(43,201,165,0.14));
+  border:3px solid var(--accent);
+  min-width:60%;
+  color:var(--text);
+  text-shadow:0 2px 12px rgba(255,180,61,0.25);
+  transition:transform .08s;
+  box-shadow:0 0 0 6px rgba(255,180,61,0.1), 0 20px 40px rgba(130,110,200,0.2);
+}
+.roulette-name.spinning{animation:pulse .15s infinite alternate;border-color:var(--accent5);box-shadow:0 0 0 6px rgba(167,139,250,0.16), 0 20px 40px rgba(130,110,200,0.2);}
+.roulette-name.landed{
+  border-color:var(--accent2);
+  animation:pop .5s ease;
+  box-shadow:0 0 60px rgba(43,201,165,0.4);
+}
+@keyframes pulse{from{transform:scale(1);}to{transform:scale(1.03);}}
+@keyframes pop{0%{transform:scale(0.7);}60%{transform:scale(1.12);}100%{transform:scale(1);}}
+
+.big-btn{
+  font-family:var(--font-display);
+  margin-top:32px;
+  font-size:1.5rem;font-weight:400;letter-spacing:.3px;
+  padding:20px 62px;
+  border-radius:999px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent2),var(--accent4));
+  color:var(--text);
+  box-shadow:0 10px 28px rgba(43,201,165,0.35);
+  transition:.18s;
+  position:relative;overflow:hidden;
+}
+.big-btn:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 16px 34px rgba(43,201,165,0.45);}
+.big-btn:active:not(:disabled){transform:translateY(-1px);}
+.big-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.big-btn.secondary{background:linear-gradient(135deg,var(--accent5),#c9baff);color:var(--text);box-shadow:0 10px 28px rgba(167,139,250,0.35);}
+.big-btn.secondary:hover:not(:disabled){box-shadow:0 16px 34px rgba(167,139,250,0.45);}
+
+.group-config-bar{
+  display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap;
+  margin-bottom:18px;color:var(--sub);font-size:1rem;
+}
+.group-config-bar select, .group-config-bar input[type=number]{
+  font-family:var(--font-body);
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:9px 12px;font-size:1rem;
+}
+
+.chip-cloud{
+  display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px;
+}
+.chip{
+  padding:10px 20px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--border);color:var(--text);
+  font-size:1.1rem;font-weight:600;
+  transition:transform .1s;
+}
+
+.groups-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:18px;width:100%;margin-top:10px;
+}
+.group-box{
+  --gc:var(--accent2);--gc-ink:var(--accent2-ink);
+  background:rgba(255,255,255,0.55);border:1px solid var(--border);border-radius:18px;
+  border-top:4px solid var(--gc);
+  padding:18px;text-align:left;
+  box-shadow:0 10px 24px rgba(130,110,200,0.15);
+}
+.group-box:nth-of-type(5n+1){--gc:var(--accent2);--gc-ink:var(--accent2-ink);}
+.group-box:nth-of-type(5n+2){--gc:var(--accent);--gc-ink:var(--accent-ink);}
+.group-box:nth-of-type(5n+3){--gc:var(--accent5);--gc-ink:var(--accent5-ink);}
+.group-box:nth-of-type(5n+4){--gc:var(--accent3);--gc-ink:var(--accent3-ink);}
+.group-box:nth-of-type(5n+5){--gc:var(--accent4);--gc-ink:var(--accent4-ink);}
+.group-box h3{
+  font-family:var(--font-display);
+  margin:0 0 12px;font-size:1.35rem;font-weight:400;color:var(--gc-ink);
+  display:flex;align-items:center;gap:8px;
+}
+.group-box .member{
+  padding:11px 14px;margin:6px 0;border-radius:12px;
+  background:rgba(255,255,255,0.55);color:var(--text);font-size:1.15rem;font-weight:600;
+  opacity:0;transform:translateY(10px);
+  animation:memberIn .4s forwards;
+  border-left:3px solid var(--gc);
+}
+@keyframes memberIn{to{opacity:1;transform:translateY(0);}}
+
+.status-msg{color:var(--sub);font-size:1.05rem;margin-top:14px;min-height:1.5em;}
+.status-msg.warn{color:var(--accent3-ink);font-weight:700;}
+
+/* ---------- ROSTER PANEL ---------- */
+.roster-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:900px){.roster-layout{grid-template-columns:1fr;}}
+h2.section-title{font-family:var(--font-display);font-weight:400;font-size:1.35rem;margin:0 0 16px;color:var(--accent-ink);letter-spacing:.2px;}
+.quick-add{display:flex;gap:10px;margin-bottom:16px;}
+.quick-add input{flex:1;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.05rem;font-family:var(--font-body);}
+.quick-add input:focus, textarea:focus, .group-config-bar input:focus, .group-config-bar select:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px rgba(43,201,165,0.2);}
+.quick-add button{padding:12px 22px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--accent2),var(--accent4));color:var(--text);font-weight:700;cursor:pointer;transition:.15s;}
+.quick-add button:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(43,201,165,0.35);}
+textarea{
+  width:100%;min-height:220px;padding:14px;border-radius:14px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-size:1rem;resize:vertical;font-family:var(--font-body);
+}
+.roster-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.btn{font-family:var(--font-body);padding:10px 18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:600;font-size:0.95rem;transition:.15s;}
+.btn:hover{background:var(--surface-hover);transform:translateY(-1px);}
+.btn.danger{background:rgba(239,71,111,0.12);border-color:var(--danger);color:var(--danger-ink);}
+.btn.danger:hover{background:rgba(239,71,111,0.22);}
+.btn.primary{background:linear-gradient(135deg,var(--accent2),var(--accent4));color:var(--text);border-color:transparent;}
+
+.student-list{max-height:480px;overflow-y:auto;padding-right:4px;}
+.student-row{
+  display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;
+  background:rgba(255,255,255,0.4);margin-bottom:8px;border:1px solid transparent;transition:.15s;
+}
+.student-row:hover{background:rgba(255,255,255,0.7);}
+.student-row.excluded{opacity:0.5;border-color:var(--accent3);}
+.student-row .name{flex:1;font-size:1.05rem;font-weight:600;}
+.student-row .cooldown-tag{font-size:0.75rem;color:var(--accent3-ink);border:1px solid var(--accent3);padding:2px 8px;border-radius:999px;}
+.student-row label{display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--sub);cursor:pointer;white-space:nowrap;}
+.student-row .del{background:none;border:none;color:var(--sub);font-size:1.2rem;cursor:pointer;padding:4px 8px;border-radius:8px;transition:.15s;}
+.student-row .del:hover{color:var(--accent3-ink);background:rgba(239,71,111,0.12);}
+.roster-count{color:var(--sub);margin-bottom:10px;font-size:0.95rem;}
+
+/* ---------- SETTINGS PANEL ---------- */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+@media(max-width:900px){.settings-grid{grid-template-columns:1fr;}}
+.setting-block{margin-bottom:18px;}
+.setting-row{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap;}
+.setting-row label{font-size:1rem;color:var(--text);}
+.setting-row .desc{color:var(--sub);font-size:0.88rem;flex-basis:100%;}
+input[type=number].small{width:80px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);}
+.switch{position:relative;display:inline-block;width:52px;height:28px;}
+.switch input{opacity:0;width:0;height:0;}
+.slider{position:absolute;cursor:pointer;inset:0;background:var(--surface-strong);border-radius:999px;transition:.2s;}
+.slider:before{content:"";position:absolute;height:22px;width:22px;left:3px;bottom:3px;background:white;border-radius:50%;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+.switch input:checked + .slider{background:var(--accent2);}
+.switch input:checked + .slider:before{transform:translateX(24px);}
+.radio-group{display:flex;gap:16px;}
+.radio-group label{display:flex;align-items:center;gap:6px;cursor:pointer;}
+
+/* ---------- SETTINGS extra ---------- */
+input[type=number].small, .setting-row select{font-family:var(--font-body);}
+
+/* ---------- HISTORY PANEL ---------- */
+.history-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.history-list{display:flex;flex-direction:column;gap:10px;max-height:65vh;overflow-y:auto;}
+.history-item{
+  padding:14px 18px;border-radius:14px;background:rgba(255,255,255,0.4);
+  border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  transition:.15s;
+}
+.history-item:hover{background:rgba(255,255,255,0.7);}
+.history-item .meta{color:var(--sub);font-size:0.85rem;}
+.history-item .result{font-weight:700;font-size:1.05rem;}
+.tag{font-family:var(--font-display);display:inline-block;padding:4px 12px;border-radius:999px;font-size:0.78rem;font-weight:400;margin-right:8px;}
+.tag.individual{background:rgba(255,180,61,0.22);color:var(--accent-ink);}
+.tag.group{background:rgba(43,201,165,0.22);color:var(--accent2-ink);}
+.empty-msg{color:var(--sub);text-align:center;padding:40px 0;font-size:1.05rem;}
+
+/* modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(60,50,90,0.35);backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;z-index:200;
+}
+.modal-box{
+  background:linear-gradient(160deg,#ffffff,#f4eeff);
+  border:1px solid var(--border);border-radius:22px;padding:28px 32px;
+  max-width:420px;width:90%;box-shadow:0 25px 60px rgba(80,60,140,0.35);
+  animation:pop .2s ease;
+}
+.modal-box p{font-size:1.1rem;line-height:1.5;margin:0 0 22px;}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;}
+
+/* confetti */
+.confetti-piece{
+  position:fixed;top:50%;left:50%;width:10px;height:14px;pointer-events:none;z-index:999;
+  border-radius:2px;
+}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--accent5),var(--accent4));border-radius:8px;}
+* {scrollbar-color: var(--accent5) transparent; scrollbar-width:thin;}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="tabbar">
+    <div class="title"><span class="logo-badge">🎲</span>랜덤 발표자 · 모둠 뽑기</div>
+    <button class="tab-btn active" data-tab="draw">🎯 뽑기</button>
+    <button class="tab-btn" data-tab="roster">👥 명단 관리</button>
+    <button class="tab-btn" data-tab="settings">⚙️ 설정</button>
+    <button class="tab-btn" data-tab="history">📜 기록</button>
+    <button class="icon-btn" id="soundToggle" title="효과음 켜기/끄기">🔊</button>
+    <button class="icon-btn" id="pinToggle" title="항상 위 고정 켜기/끄기">📌</button>
+    <div class="window-controls">
+      <button class="icon-btn" id="minimizeBtn" title="최소화">─</button>
+      <button class="icon-btn close-btn" id="closeBtn" title="닫기">✕</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- DRAW PANEL -->
+    <section class="panel active" id="panel-draw">
+      <div class="mode-switch">
+        <button class="mode-btn active" data-mode="individual">🙋 개인 발표자 뽑기</button>
+        <button class="mode-btn" data-mode="group">🧩 모둠 나누기</button>
+      </div>
+
+      <div class="card">
+        <!-- individual mode -->
+        <div id="individualStage">
+          <div class="draw-stage">
+            <div class="eligible-info" id="eligibleInfo"></div>
+            <div class="roulette-name" id="rouletteName">뽑기 버튼을 눌러주세요</div>
+            <button class="big-btn" id="drawIndividualBtn">🎲 뽑기 시작</button>
+            <div class="status-msg" id="individualStatus"></div>
+          </div>
+        </div>
+
+        <!-- group mode -->
+        <div id="groupStage" style="display:none;">
+          <div class="group-config-bar">
+            <span>모둠 구성 방식:</span>
+            <select id="groupByMode">
+              <option value="count">모둠 개수 지정</option>
+              <option value="size">모둠당 인원 지정</option>
+            </select>
+            <input type="number" id="groupByValue" class="small" min="1" value="4" style="width:90px;">
+            <span id="groupByUnitLabel">개 모둠</span>
+          </div>
+          <div class="draw-stage" id="groupDrawArea">
+            <div class="eligible-info" id="groupEligibleInfo"></div>
+            <div class="chip-cloud" id="chipCloud"></div>
+            <div class="groups-grid" id="groupsGrid"></div>
+            <button class="big-btn secondary" id="drawGroupBtn">🧩 모둠 나누기 시작</button>
+            <div class="status-msg" id="groupStatus"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROSTER PANEL -->
+    <section class="panel" id="panel-roster">
+      <div class="card roster-layout">
+        <div>
+          <h2 class="section-title">학생 추가</h2>
+          <div class="quick-add">
+            <input type="text" id="quickAddInput" placeholder="학생 이름 입력 후 Enter">
+            <button id="quickAddBtn">추가</button>
+          </div>
+          <h2 class="section-title">일괄 입력 (한 줄에 한 명, 쉼표로도 구분 가능)</h2>
+          <textarea id="bulkTextarea" placeholder="예)&#10;김민준&#10;이서연&#10;박도윤&#10;..."></textarea>
+          <div class="roster-actions">
+            <button class="btn primary" id="bulkApplyBtn">전체 명단 이 내용으로 교체</button>
+            <button class="btn" id="bulkAppendBtn">이 내용 추가만</button>
+            <button class="btn danger" id="clearRosterBtn">명단 전체 삭제</button>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">현재 명단</h2>
+          <div class="roster-count" id="rosterCount"></div>
+          <div class="student-list" id="studentList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS PANEL -->
+    <section class="panel" id="panel-settings">
+      <div class="card settings-grid">
+        <div>
+          <h2 class="section-title">🔁 재뽑기 방지 (쿨다운) — 개인 발표자 모드</h2>
+          <div class="setting-block">
+            <div class="setting-row">
+              <label class="switch">
+                <input type="checkbox" id="cooldownEnabled">
+                <span class="slider"></span>
+              </label>
+              <label for="cooldownEnabled">최근에 뽑힌 학생은 다시 뽑히지 않도록 하기</label>
+            </div>
+            <div class="setting-row">
+              <div class="radio-group">
+                <label><input type="radio" name="cooldownType" value="count" checked> 최근 <input type="number" id="cooldownCount" class="small" min="1" value="3"> 번의 뽑기 동안 제외</label>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div class="radio-group">
+                <label><input type="radio" name="cooldownType" value="days"> 최근 <input type="number" id="cooldownDays" class="small" min="1" value="1"> 일 동안 제외</label>
+              </div>
+            </div>
+            <div class="desc">체크하면 뽑기 화면에서 최근에 뽑힌 학생은 후보에서 자동으로 제외됩니다. 모둠 나누기 모드에는 적용되지 않습니다(모두가 모둠에 배정되어야 하므로).</div>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">🔊 효과음 / 표시</h2>
+          <div class="setting-row">
+            <label class="switch">
+              <input type="checkbox" id="soundEnabledSetting" checked>
+              <span class="slider"></span>
+            </label>
+            <label>뽑기 효과음 사용</label>
+          </div>
+          <h2 class="section-title" style="margin-top:24px;">🗂 데이터 관리</h2>
+          <div class="setting-row">
+            <button class="btn" id="exportBtn">데이터 내보내기 (JSON)</button>
+            <button class="btn" id="importBtn">가져오기</button>
+            <input type="file" id="importFile" accept="application/json" style="display:none;">
+          </div>
+          <div class="setting-row">
+            <button class="btn danger" id="resetAllBtn">모든 데이터 초기화</button>
+          </div>
+          <div class="desc">명단·기록·설정은 이 컴퓨터의 브라우저(localStorage)에 자동 저장되며, 창을 껐다 켜도 유지됩니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY PANEL -->
+    <section class="panel" id="panel-history">
+      <div class="card">
+        <div class="history-header">
+          <h2 class="section-title" style="margin:0;">뽑기 기록</h2>
+          <div>
+            <button class="btn" id="clearHistoryBtn">기록 전체 삭제</button>
+          </div>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="modalOverlay" style="display:none;">
+    <div class="modal-box">
+      <p id="modalMessage"></p>
+      <div class="modal-actions" id="modalActions">
+        <button class="btn" id="modalCancelBtn">취소</button>
+        <button class="btn primary" id="modalConfirmBtn">확인</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const STORAGE_KEY = "randomPickerApp_v1";
+
+const defaultState = {
+  students: [],
+  history: [],
+  settings: {
+    mode: "individual",
+    cooldownEnabled: false,
+    cooldownType: "count",
+    cooldownCount: 3,
+    cooldownDays: 1,
+    groupByMode: "count",
+    groupByValue: 4,
+    soundEnabled: true
+  }
+};
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return structuredClone(defaultState);
+    const parsed = JSON.parse(raw);
+    return Object.assign(structuredClone(defaultState), parsed, {
+      settings: Object.assign(structuredClone(defaultState.settings), parsed.settings || {})
+    });
+  }catch(e){
+    console.error("state load failed", e);
+    return structuredClone(defaultState);
+  }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+/* ---------------- MODAL (replaces confirm/alert) ---------------- */
+const modalOverlay = document.getElementById("modalOverlay");
+const modalMessage = document.getElementById("modalMessage");
+const modalCancelBtn = document.getElementById("modalCancelBtn");
+const modalConfirmBtn = document.getElementById("modalConfirmBtn");
+function showConfirm(message){
+  return new Promise(resolve=>{
+    modalMessage.textContent = message;
+    modalCancelBtn.style.display = "";
+    modalOverlay.style.display = "flex";
+    function cleanup(result){
+      modalOverlay.style.display = "none";
+      modalCancelBtn.removeEventListener("click", onCancel);
+      modalConfirmBtn.removeEventListener("click", onConfirm);
+      resolve(result);
+    }
+    function onCancel(){ cleanup(false); }
+    function onConfirm(){ cleanup(true); }
+    modalCancelBtn.addEventListener("click", onCancel);
+    modalConfirmBtn.addEventListener("click", onConfirm);
+  });
+}
+function showAlert(message){
+  return new Promise(resolve=>{
+    modalMessage.textContent = message;
+    modalCancelBtn.style.display = "none";
+    modalOverlay.style.display = "flex";
+    function onConfirm(){
+      modalOverlay.style.display = "none";
+      modalConfirmBtn.removeEventListener("click", onConfirm);
+      resolve();
+    }
+    modalConfirmBtn.addEventListener("click", onConfirm);
+  });
+}
+
+/* ---------------- TABS ---------------- */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-"+btn.dataset.tab).classList.add("active");
+    if(btn.dataset.tab === "roster") renderRoster();
+    if(btn.dataset.tab === "history") renderHistory();
+    if(btn.dataset.tab === "draw") renderDrawStage();
+  });
+});
+
+/* ---------------- WIDGET WINDOW CONTROLS ---------------- */
+document.getElementById("minimizeBtn").addEventListener("click", ()=>{
+  window.widgetAPI && window.widgetAPI.minimize();
+});
+document.getElementById("closeBtn").addEventListener("click", ()=>{
+  window.widgetAPI && window.widgetAPI.close();
+});
+let pinned = true;
+function updatePinIcon(){
+  const btn = document.getElementById("pinToggle");
+  btn.style.opacity = pinned ? "1" : "0.5";
+  btn.title = pinned ? "항상 위 고정 켜짐 (클릭하여 끄기)" : "항상 위 고정 꺼짐 (클릭하여 켜기)";
+}
+document.getElementById("pinToggle").addEventListener("click", ()=>{
+  pinned = !pinned;
+  window.widgetAPI && window.widgetAPI.setAlwaysOnTop(pinned);
+  updatePinIcon();
+});
+updatePinIcon();
+
+/* ---------------- SOUND ---------------- */
+function updateSoundIcon(){
+  document.getElementById("soundToggle").textContent = state.settings.soundEnabled ? "🔊" : "🔇";
+  document.getElementById("soundEnabledSetting").checked = state.settings.soundEnabled;
+}
+document.getElementById("soundToggle").addEventListener("click", ()=>{
+  state.settings.soundEnabled = !state.settings.soundEnabled;
+  saveState(); updateSoundIcon();
+});
+document.getElementById("soundEnabledSetting").addEventListener("change", (e)=>{
+  state.settings.soundEnabled = e.target.checked;
+  saveState(); updateSoundIcon();
+});
+
+/* ---------------- SOUND (WebAudio, no external files) ---------------- */
+let audioCtx = null;
+function getCtx(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+  }
+  return audioCtx;
+}
+function playTick(){
+  if(!state.settings.soundEnabled) return;
+  const ctx = getCtx(); if(!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "square";
+  osc.frequency.value = 440;
+  gain.gain.value = 0.05;
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+  osc.stop(ctx.currentTime + 0.08);
+}
+function playWin(){
+  if(!state.settings.soundEnabled) return;
+  const ctx = getCtx(); if(!ctx) return;
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((freq,i)=>{
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.value = 0.001;
+    osc.connect(gain); gain.connect(ctx.destination);
+    const t0 = ctx.currentTime + i*0.1;
+    osc.start(t0);
+    gain.gain.setValueAtTime(0.001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.08, t0+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0+0.35);
+    osc.stop(t0+0.4);
+  });
+}
+
+/* ---------------- CONFETTI ---------------- */
+function fireConfetti(){
+  const colors = ["#ffb43d","#2bc9a5","#ff7a93","#4fb3e8","#a78bfa"];
+  for(let i=0;i<50;i++){
+    const el = document.createElement("div");
+    el.className = "confetti-piece";
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    const angle = Math.random()*Math.PI*2;
+    const dist = 150 + Math.random()*350;
+    const dx = Math.cos(angle)*dist;
+    const dy = Math.sin(angle)*dist - 100;
+    const rot = Math.random()*720 - 360;
+    el.style.transform = `translate(-50%,-50%)`;
+    document.body.appendChild(el);
+    el.animate([
+      {transform:`translate(-50%,-50%) rotate(0deg)`, opacity:1},
+      {transform:`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${rot}deg)`, opacity:0}
+    ], {duration: 1100+Math.random()*500, easing:"cubic-bezier(.2,.7,.3,1)"});
+    setTimeout(()=>el.remove(), 1700);
+  }
+}
+
+/* ---------------- ROSTER ---------------- */
+function renderRoster(){
+  const list = document.getElementById("studentList");
+  const count = document.getElementById("rosterCount");
+  count.textContent = `총 ${state.students.length}명`;
+  if(state.students.length === 0){
+    list.innerHTML = `<div class="empty-msg">등록된 학생이 없습니다. 왼쪽에서 추가해주세요.</div>`;
+    return;
+  }
+  const excludedIds = getCooldownExcludedIds();
+  list.innerHTML = "";
+  state.students.forEach(st=>{
+    const row = document.createElement("div");
+    row.className = "student-row" + (st.excludedToday ? " excluded" : "");
+    const onCooldown = excludedIds.has(st.id);
+    row.innerHTML = `
+      <span class="name">${escapeHtml(st.name)}</span>
+      ${onCooldown ? '<span class="cooldown-tag">쿨다운중</span>' : ""}
+      <label><input type="checkbox" data-id="${st.id}" class="excludeChk" ${st.excludedToday?"checked":""}> 오늘 제외</label>
+      <button class="del" data-id="${st.id}" title="삭제">✕</button>
+    `;
+    list.appendChild(row);
+  });
+  list.querySelectorAll(".excludeChk").forEach(chk=>{
+    chk.addEventListener("change", e=>{
+      const st = state.students.find(s=>s.id===e.target.dataset.id);
+      if(st){ st.excludedToday = e.target.checked; saveState(); renderRoster(); renderDrawStage(); }
+    });
+  });
+  list.querySelectorAll(".del").forEach(btn=>{
+    btn.addEventListener("click", e=>{
+      state.students = state.students.filter(s=>s.id!==e.target.dataset.id);
+      saveState(); renderRoster(); renderDrawStage();
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function addStudent(name){
+  name = name.trim();
+  if(!name) return;
+  if(state.students.some(s=>s.name === name)) return;
+  state.students.push({id: uid(), name, excludedToday:false});
+}
+
+document.getElementById("quickAddBtn").addEventListener("click", ()=>{
+  const input = document.getElementById("quickAddInput");
+  addStudent(input.value);
+  input.value = "";
+  saveState(); renderRoster(); renderDrawStage();
+});
+document.getElementById("quickAddInput").addEventListener("keydown", e=>{
+  if(e.key === "Enter"){
+    addStudent(e.target.value);
+    e.target.value = "";
+    saveState(); renderRoster(); renderDrawStage();
+  }
+});
+
+function parseBulk(text){
+  return text.split(/[\n,]/).map(s=>s.trim()).filter(Boolean);
+}
+document.getElementById("bulkApplyBtn").addEventListener("click", async ()=>{
+  const names = parseBulk(document.getElementById("bulkTextarea").value);
+  if(names.length === 0) return;
+  const ok = await showConfirm(`현재 명단을 삭제하고 ${names.length}명으로 교체할까요?`);
+  if(!ok) return;
+  state.students = names.map(n=>({id:uid(), name:n, excludedToday:false}));
+  saveState(); renderRoster(); renderDrawStage();
+  document.getElementById("bulkTextarea").value = "";
+});
+document.getElementById("bulkAppendBtn").addEventListener("click", ()=>{
+  const names = parseBulk(document.getElementById("bulkTextarea").value);
+  names.forEach(addStudent);
+  saveState(); renderRoster(); renderDrawStage();
+  document.getElementById("bulkTextarea").value = "";
+});
+document.getElementById("clearRosterBtn").addEventListener("click", async ()=>{
+  if(state.students.length===0) return;
+  const ok = await showConfirm("정말 전체 명단을 삭제할까요? 이 작업은 되돌릴 수 없습니다.");
+  if(!ok) return;
+  state.students = [];
+  saveState(); renderRoster(); renderDrawStage();
+});
+
+/* ---------------- SETTINGS ---------------- */
+const cooldownEnabledChk = document.getElementById("cooldownEnabled");
+const cooldownCountInput = document.getElementById("cooldownCount");
+const cooldownDaysInput = document.getElementById("cooldownDays");
+
+function loadSettingsUI(){
+  cooldownEnabledChk.checked = state.settings.cooldownEnabled;
+  cooldownCountInput.value = state.settings.cooldownCount;
+  cooldownDaysInput.value = state.settings.cooldownDays;
+  document.querySelectorAll('input[name="cooldownType"]').forEach(r=>{
+    r.checked = (r.value === state.settings.cooldownType);
+  });
+  document.getElementById("groupByMode").value = state.settings.groupByMode;
+  document.getElementById("groupByValue").value = state.settings.groupByValue;
+  updateGroupUnitLabel();
+  updateSoundIcon();
+}
+
+cooldownEnabledChk.addEventListener("change", e=>{
+  state.settings.cooldownEnabled = e.target.checked;
+  saveState(); renderDrawStage(); renderRoster();
+});
+cooldownCountInput.addEventListener("input", e=>{
+  state.settings.cooldownCount = Math.max(1, parseInt(e.target.value)||1);
+  saveState(); renderDrawStage(); renderRoster();
+});
+cooldownDaysInput.addEventListener("input", e=>{
+  state.settings.cooldownDays = Math.max(1, parseInt(e.target.value)||1);
+  saveState(); renderDrawStage(); renderRoster();
+});
+document.querySelectorAll('input[name="cooldownType"]').forEach(r=>{
+  r.addEventListener("change", e=>{
+    if(e.target.checked){
+      state.settings.cooldownType = e.target.value;
+      saveState(); renderDrawStage(); renderRoster();
+    }
+  });
+});
+
+function updateGroupUnitLabel(){
+  const mode = document.getElementById("groupByMode").value;
+  document.getElementById("groupByUnitLabel").textContent = mode === "count" ? "개 모둠" : "명씩";
+}
+document.getElementById("groupByMode").addEventListener("change", e=>{
+  state.settings.groupByMode = e.target.value;
+  updateGroupUnitLabel();
+  saveState(); renderDrawStage();
+});
+document.getElementById("groupByValue").addEventListener("input", e=>{
+  state.settings.groupByValue = Math.max(1, parseInt(e.target.value)||1);
+  saveState(); renderDrawStage();
+});
+
+document.getElementById("resetAllBtn").addEventListener("click", async ()=>{
+  const ok = await showConfirm("명단, 기록, 설정을 포함한 모든 데이터를 초기화합니다. 계속할까요?");
+  if(!ok) return;
+  state = structuredClone(defaultState);
+  saveState();
+  renderRoster(); renderHistory(); renderDrawStage(); loadSettingsUI();
+});
+document.getElementById("exportBtn").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "random-picker-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById("importBtn").addEventListener("click", ()=>{
+  document.getElementById("importFile").click();
+});
+document.getElementById("importFile").addEventListener("change", e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      state = Object.assign(structuredClone(defaultState), parsed, {
+        settings: Object.assign(structuredClone(defaultState.settings), parsed.settings||{})
+      });
+      saveState();
+      renderRoster(); renderHistory(); renderDrawStage(); loadSettingsUI();
+      await showAlert("가져오기가 완료되었습니다.");
+    }catch(err){
+      await showAlert("파일을 읽을 수 없습니다. 올바른 JSON 백업 파일인지 확인해주세요.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+/* ---------------- MODE SWITCH ---------------- */
+document.querySelectorAll(".mode-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".mode-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    state.settings.mode = btn.dataset.mode;
+    saveState();
+    document.getElementById("individualStage").style.display = state.settings.mode==="individual" ? "" : "none";
+    document.getElementById("groupStage").style.display = state.settings.mode==="group" ? "" : "none";
+    renderDrawStage();
+  });
+});
+
+/* ---------------- COOLDOWN LOGIC ---------------- */
+function getCooldownExcludedIds(){
+  const excluded = new Set();
+  if(!state.settings.cooldownEnabled) return excluded;
+  const indivHistory = state.history.filter(h=>h.mode==="individual");
+  if(state.settings.cooldownType === "count"){
+    const n = state.settings.cooldownCount;
+    const recent = indivHistory.slice(-n);
+    recent.forEach(h=>{ if(h.studentId) excluded.add(h.studentId); });
+  }else{
+    const days = state.settings.cooldownDays;
+    const cutoff = Date.now() - days*24*60*60*1000;
+    indivHistory.forEach(h=>{
+      if(h.ts >= cutoff && h.studentId) excluded.add(h.studentId);
+    });
+  }
+  return excluded;
+}
+
+function getEligibleForIndividual(){
+  const cooldownExcluded = getCooldownExcludedIds();
+  return state.students.filter(s => !s.excludedToday && !cooldownExcluded.has(s.id));
+}
+function getEligibleForGroup(){
+  return state.students.filter(s => !s.excludedToday);
+}
+
+/* ---------------- DRAW STAGE RENDER ---------------- */
+function renderDrawStage(){
+  // individual
+  const eligible = getEligibleForIndividual();
+  document.getElementById("eligibleInfo").textContent =
+    `전체 ${state.students.length}명 중 뽑기 가능 ${eligible.length}명` +
+    (state.settings.cooldownEnabled ? " (쿨다운 적용됨)" : "");
+  const btn = document.getElementById("drawIndividualBtn");
+  btn.disabled = eligible.length === 0 || spinning;
+  const statusEl = document.getElementById("individualStatus");
+  if(state.students.length === 0){
+    statusEl.textContent = "먼저 '명단 관리' 탭에서 학생을 등록해주세요.";
+    statusEl.classList.add("warn");
+  }else if(eligible.length === 0){
+    statusEl.innerHTML = `뽑을 수 있는 학생이 없습니다. 쿨다운 설정을 확인하거나 <button class="btn" id="ignoreCooldownBtn" style="margin-left:6px;">이번만 무시하고 뽑기</button>`;
+    statusEl.classList.add("warn");
+    const ignoreBtn = document.getElementById("ignoreCooldownBtn");
+    if(ignoreBtn) ignoreBtn.addEventListener("click", ()=> drawIndividual(true));
+  }else{
+    statusEl.textContent = "";
+    statusEl.classList.remove("warn");
+  }
+
+  // group
+  const gEligible = getEligibleForGroup();
+  document.getElementById("groupEligibleInfo").textContent = `모둠 나누기 대상: ${gEligible.length}명`;
+  document.getElementById("drawGroupBtn").disabled = gEligible.length < 2 || spinning;
+  const gStatus = document.getElementById("groupStatus");
+  gStatus.textContent = gEligible.length < 2 ? "모둠을 나누려면 최소 2명 이상 필요합니다." : "";
+  gStatus.classList.toggle("warn", gEligible.length < 2);
+}
+
+/* ---------------- INDIVIDUAL DRAW / ROULETTE ---------------- */
+let spinning = false;
+
+function drawIndividual(ignoreCooldown){
+  if(spinning) return;
+  let pool = ignoreCooldown ? state.students.filter(s=>!s.excludedToday) : getEligibleForIndividual();
+  if(pool.length === 0) return;
+
+  spinning = true;
+  renderDrawStage();
+  const nameEl = document.getElementById("rouletteName");
+  nameEl.classList.remove("landed");
+  nameEl.classList.add("spinning");
+
+  const cyclePool = pool.length > 0 ? pool : state.students;
+  const finalPick = pool[Math.floor(Math.random()*pool.length)];
+
+  let step = 0;
+  const totalSteps = 26;
+  function tick(){
+    const randomName = cyclePool[Math.floor(Math.random()*cyclePool.length)].name;
+    nameEl.textContent = randomName;
+    playTick();
+    step++;
+    if(step < totalSteps){
+      const delay = 45 + Math.pow(step/totalSteps, 2) * 260;
+      setTimeout(tick, delay);
+    }else{
+      nameEl.textContent = finalPick.name;
+      nameEl.classList.remove("spinning");
+      nameEl.classList.add("landed");
+      playWin();
+      fireConfetti();
+      recordHistory({
+        mode:"individual",
+        studentId: finalPick.id,
+        result: finalPick.name
+      });
+      spinning = false;
+      renderDrawStage();
+      renderRoster();
+    }
+  }
+  tick();
+}
+document.getElementById("drawIndividualBtn").addEventListener("click", ()=>drawIndividual(false));
+
+/* ---------------- GROUP DRAW ---------------- */
+function computeGroupSizes(total, mode, value){
+  let groupCount;
+  if(mode === "count"){
+    groupCount = Math.max(1, Math.min(value, total));
+  }else{
+    groupCount = Math.max(1, Math.ceil(total/value));
+  }
+  const base = Math.floor(total/groupCount);
+  const remainder = total % groupCount;
+  const sizes = [];
+  for(let i=0;i<groupCount;i++){
+    sizes.push(base + (i < remainder ? 1 : 0));
+  }
+  return sizes.filter(s=>s>0);
+}
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function drawGroups(){
+  if(spinning) return;
+  const eligible = getEligibleForGroup();
+  if(eligible.length < 2) return;
+  spinning = true;
+  renderDrawStage();
+
+  const chipCloud = document.getElementById("chipCloud");
+  const groupsGrid = document.getElementById("groupsGrid");
+  groupsGrid.innerHTML = "";
+  chipCloud.innerHTML = "";
+  chipCloud.style.display = "flex";
+
+  eligible.forEach(s=>{
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = s.name;
+    chipCloud.appendChild(chip);
+  });
+
+  let shuffleCount = 0;
+  const shuffleTotal = 10;
+  const shuffleInterval = setInterval(()=>{
+    const order = shuffleArray(Array.from(chipCloud.children));
+    order.forEach(el=>chipCloud.appendChild(el));
+    playTick();
+    shuffleCount++;
+    if(shuffleCount >= shuffleTotal){
+      clearInterval(shuffleInterval);
+      finishGroupDraw(eligible);
+    }
+  }, 140);
+}
+
+function finishGroupDraw(eligible){
+  const chipCloud = document.getElementById("chipCloud");
+  const groupsGrid = document.getElementById("groupsGrid");
+  chipCloud.style.display = "none";
+  chipCloud.innerHTML = "";
+
+  const shuffled = shuffleArray(eligible);
+  const sizes = computeGroupSizes(shuffled.length, state.settings.groupByMode, state.settings.groupByValue);
+  const groups = [];
+  let idx = 0;
+  sizes.forEach(size=>{
+    groups.push(shuffled.slice(idx, idx+size));
+    idx += size;
+  });
+
+  groupsGrid.innerHTML = "";
+  let delayCounter = 0;
+  groups.forEach((members, gi)=>{
+    const box = document.createElement("div");
+    box.className = "group-box";
+    box.innerHTML = `<h3>🏷 ${gi+1}모둠 <span style="color:var(--sub);font-size:0.85rem;font-weight:400;">(${members.length}명)</span></h3>`;
+    groupsGrid.appendChild(box);
+    members.forEach(m=>{
+      const memberEl = document.createElement("div");
+      memberEl.className = "member";
+      memberEl.textContent = m.name;
+      memberEl.style.animationDelay = (delayCounter*0.08)+"s";
+      box.appendChild(memberEl);
+      delayCounter++;
+    });
+  });
+
+  setTimeout(()=>{
+    playWin();
+    fireConfetti();
+  }, delayCounter*80 + 100);
+
+  recordHistory({
+    mode:"group",
+    result: groups.map(g=>g.map(m=>m.name)),
+  });
+
+  spinning = false;
+  renderDrawStage();
+}
+document.getElementById("drawGroupBtn").addEventListener("click", drawGroups);
+
+/* ---------------- HISTORY ---------------- */
+function recordHistory(entry){
+  state.history.push(Object.assign({id: uid(), ts: Date.now()}, entry));
+  saveState();
+  renderHistory();
+}
+function formatDate(ts){
+  const d = new Date(ts);
+  const pad = n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function renderHistory(){
+  const list = document.getElementById("historyList");
+  if(state.history.length === 0){
+    list.innerHTML = `<div class="empty-msg">아직 뽑기 기록이 없습니다.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  state.history.slice().reverse().forEach(h=>{
+    const item = document.createElement("div");
+    item.className = "history-item";
+    let resultHtml;
+    if(h.mode === "individual"){
+      resultHtml = `<span class="result">${escapeHtml(h.result)}</span>`;
+    }else{
+      resultHtml = `<span class="result">${h.result.map((g,i)=>`${i+1}모둠: ${g.map(escapeHtml).join(", ")}`).join(" &nbsp;|&nbsp; ")}</span>`;
+    }
+    item.innerHTML = `
+      <div>
+        <span class="tag ${h.mode}">${h.mode==="individual"?"개인":"모둠"}</span>
+        ${resultHtml}
+      </div>
+      <div class="meta">${formatDate(h.ts)}</div>
+    `;
+    list.appendChild(item);
+  });
+}
+document.getElementById("clearHistoryBtn").addEventListener("click", async ()=>{
+  if(state.history.length===0) return;
+  const ok = await showConfirm("모든 뽑기 기록을 삭제할까요?");
+  if(!ok) return;
+  state.history = [];
+  saveState(); renderHistory(); renderDrawStage(); renderRoster();
+});
+
+/* ---------------- LOGO DICE ROLL ---------------- */
+function initDiceRoll(){
+  const badge = document.querySelector(".logo-badge");
+  if(!badge) return;
+  const faces = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+  function rollBurst(){
+    badge.style.animation = "diceSpinBurst 0.9s ease";
+    let ticks = 0;
+    const totalTicks = 9;
+    const iv = setInterval(()=>{
+      badge.textContent = faces[Math.floor(Math.random()*faces.length)];
+      ticks++;
+      if(ticks >= totalTicks) clearInterval(iv);
+    }, 95);
+    setTimeout(()=>{ badge.style.animation = ""; }, 900);
+  }
+  rollBurst();
+  setInterval(rollBurst, 5000);
+}
+
+/* ---------------- INIT ---------------- */
+function init(){
+  document.getElementById("individualStage").style.display = state.settings.mode==="individual" ? "" : "none";
+  document.getElementById("groupStage").style.display = state.settings.mode==="group" ? "" : "none";
+  document.querySelectorAll(".mode-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.mode === state.settings.mode);
+  });
+  loadSettingsUI();
+  renderRoster();
+  renderHistory();
+  renderDrawStage();
+  initDiceRoll();
+}
+init();
+
+})();
+</script>
+</body>
+</html>

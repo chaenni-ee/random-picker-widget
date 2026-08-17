@@ -1,0 +1,40 @@
+{
+  "name": "random-picker-widget",
+  "version": "1.0.0",
+  "private": true,
+  "description": "랜덤 발표자/모둠 뽑기 - 항상 위 표시되는 데스크톱 위젯",
+  "main": "main.js",
+  "author": "chaenni-ee",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.chaennie.randompickerwidget",
+    "productName": "랜덤 뽑기 위젯",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": ["nsis", "portable"],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "랜덤뽑기위젯-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "랜덤뽑기위젯-Portable-${version}.${ext}"
+    }
+  }
+}
